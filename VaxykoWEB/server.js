@@ -182,6 +182,15 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (requestUrl.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+    response.writeHead(302, {
+      Location: "/html/index.html",
+      "Cache-Control": "no-store"
+    });
+    response.end();
+    return;
+  }
+
   if (requestUrl.pathname === "/api/scores") {
     handleScores(request, response).catch((error) => {
       console.error("Error en la API de puntuaciones:", error);
