@@ -15,6 +15,7 @@
 body {
   margin: 0;
   min-height: 100vh;
+  isolation: isolate;
   color: var(--paper);
   font-family: Georgia, "Times New Roman", serif;
   background:
@@ -29,14 +30,64 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
-  opacity: .18;
+  opacity: .7;
   background-image:
+    radial-gradient(ellipse at center, rgba(255,193,220,.92) 0 38%, rgba(237,119,168,.62) 52%, transparent 72%),
+    radial-gradient(ellipse at center, rgba(255,225,236,.88) 0 38%, rgba(237,119,168,.58) 52%, transparent 72%),
+    radial-gradient(ellipse at center, rgba(255,193,220,.84) 0 38%, rgba(237,119,168,.55) 52%, transparent 72%),
+    radial-gradient(ellipse at center, rgba(255,225,236,.9) 0 38%, rgba(237,119,168,.58) 52%, transparent 72%),
+    radial-gradient(ellipse at center, rgba(255,193,220,.86) 0 38%, rgba(237,119,168,.56) 52%, transparent 72%),
     repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.025) 4px);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 12px 18px, 9px 14px, 11px 16px, 8px 13px, 10px 15px, 100% 4px;
+  background-position: 8vw -12vh, 28vw -32vh, 49vw -18vh, 71vw -38vh, 91vw -24vh, 0 0;
   mix-blend-mode: screen;
+  animation: sakura-fall 18s linear infinite;
 }
 
-.shell { width: min(1180px, calc(100% - 48px)); margin: auto; }
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .72;
+  background:
+    radial-gradient(circle, rgba(255,193,220,.36) 0 20%, rgba(237,119,168,.12) 38%, transparent 72%) 1vw 2vh / 8vw 10vh no-repeat,
+    radial-gradient(circle, rgba(255,225,236,.3) 0 20%, rgba(237,119,168,.1) 38%, transparent 72%) 7vw 7vh / 9vw 11vh no-repeat,
+    radial-gradient(circle, rgba(255,193,220,.32) 0 20%, rgba(237,119,168,.11) 38%, transparent 72%) 11vw 1vh / 8vw 9vh no-repeat,
+    radial-gradient(circle, rgba(255,225,236,.3) 0 20%, rgba(237,119,168,.1) 38%, transparent 72%) right 1vw top 2vh / 8vw 10vh no-repeat,
+    radial-gradient(circle, rgba(255,193,220,.34) 0 20%, rgba(237,119,168,.11) 38%, transparent 72%) right 7vw top 7vh / 9vw 11vh no-repeat,
+    radial-gradient(circle, rgba(255,225,236,.3) 0 20%, rgba(237,119,168,.1) 38%, transparent 72%) right 11vw top 1vh / 8vw 9vh no-repeat,
+    linear-gradient(78deg, transparent 46%, rgba(81,49,60,.62) 48% 52%, transparent 54%) left bottom / 18vw 82vh no-repeat,
+    linear-gradient(102deg, transparent 46%, rgba(81,49,60,.62) 48% 52%, transparent 54%) right bottom / 18vw 82vh no-repeat,
+    linear-gradient(35deg, transparent 45%, rgba(81,49,60,.48) 47% 51%, transparent 53%) left 18vh / 18vw 24vh no-repeat,
+    linear-gradient(145deg, transparent 45%, rgba(81,49,60,.48) 47% 51%, transparent 53%) left 22vh / 18vw 24vh no-repeat,
+    linear-gradient(145deg, transparent 45%, rgba(81,49,60,.48) 47% 51%, transparent 53%) right 18vh / 18vw 24vh no-repeat,
+    linear-gradient(35deg, transparent 45%, rgba(81,49,60,.48) 47% 51%, transparent 53%) right 22vh / 18vw 24vh no-repeat;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, calc(100% - 48px));
+  margin: auto;
+}
+
+@keyframes sakura-fall {
+  to {
+    background-position: 18vw 112vh, 14vw 105vh, 66vw 108vh, 54vw 118vh, 98vw 110vh, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+    background-position: 12vw 20vh, 32vw 38vh, 55vw 16vh, 73vw 42vh, 92vw 24vh, 0 0;
+  }
+}
 
 nav {
   height: 92px;
