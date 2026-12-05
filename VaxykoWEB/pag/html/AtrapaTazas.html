@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atrapa las Tazas — Vaxyko</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="stylesheet" href="../css/coffee.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <main class="catch-shell">
+    <header class="catch-topbar">
+      <div class="brand">
+        <div class="sigil"><span>♱</span></div>
+        <strong>Atrapa las Tazas</strong>
+      </div>
+
+      <div class="hud">
+        <div class="hud-box">Puntos<strong id="scoreVal">0</strong></div>
+        <div class="hud-box">Tiempo<strong id="timeVal">30</strong></div>
+        <div class="hud-box">Récord<strong id="bestVal">0</strong></div>
+      </div>
+    </header>
+
+    <nav class="catch-nav" aria-label="Navegación principal">
+      <a href="index.html">Inicio</a>
+      <a href="SobreVaxyko.html">Sobre Vaxyko</a>
+      <a href="Reliquias.html">Reliquias</a>
+      <a class="active" href="AtrapaTazas.html" aria-current="page">Atrapa Tazas</a>
+    </nav>
+
+    <section class="game-board" id="gameBoard">
+      <div class="overlay" id="overlay">
+        <h1 id="overlayTitle">Atrapa las Tazas</h1>
+        <p id="overlayText">
+          Mueve a Vaxyko con <strong>← →</strong> o <strong>A D</strong>.<br>
+          Atrapa las tazas antes de que lleguen al suelo.<br>
+          La taza normal vale <strong>1 punto</strong> y la taza rosa especial vale <strong>3 puntos</strong>.
+        </p>
+        <form class="score-submit" id="scoreForm" hidden>
+          <label for="playerName">Tu nombre para la clasificación</label>
+          <input id="playerName" name="playerName" maxlength="16" autocomplete="nickname" required>
+          <button class="submit-score" id="submitScore" type="submit">Guardar puntuación</button>
+          <p id="scoreSubmitStatus" aria-live="polite"></p>
+        </form>
+        <button class="start-button" id="startButton">Comenzar</button>
+      </div>
+
+      <div class="catcher" id="catcher">
+        <div class="catcher-body">
+          <span class="catcher-face">•ᴗ•</span>
+        </div>
+        <div class="catcher-basket"></div>
+      </div>
+
+      <div class="mobile-controls">
+        <button class="move-button" id="moveLeft" aria-label="Mover izquierda">←</button>
+        <button class="move-button" id="moveRight" aria-label="Mover derecha">→</button>
+      </div>
+
+      <div class="countdown" id="countdown">3</div>
+    </section>
+
+    <div class="controls">
+      <span>Controles: <strong>← →</strong> / <strong>A D</strong></span>
+      <span>Taza especial: <strong>+3 puntos</strong></span>
+    </div>
+
+    <section class="leaderboard" aria-labelledby="leaderboardTitle">
+      <header class="leaderboard-header">
+        <div>
+          <h2 id="leaderboardTitle">Clasificación global</h2>
+          <p>Las mejores puntuaciones de todos los jugadores</p>
+        </div>
+        <button class="refresh-scores" id="refreshScores" type="button">Actualizar</button>
+      </header>
+      <ol class="leaderboard-list" id="leaderboardList"></ol>
+      <p class="leaderboard-status" id="leaderboardStatus" aria-live="polite">Cargando puntuaciones...</p>
+    </section>
+  </main>
+
+  <script>
+    const gameBoard = document.getElementById("gameBoard");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayText = document.getElementById("overlayText");
+    const startButton = document.getElementById("startButton");
+    const scoreVal = document.getElementById("scoreVal");
+    const timeVal = document.getElementById("timeVal");
+    const bestVal = document.getElementById("bestVal");
+    const catcher = document.getElementById("catcher");
+    const countdown = document.getElementById("countdown");
+    const scoreForm = document.getElementById("scoreForm");
+    const playerName = document.getElementById("playerName");
+    const submitScore = document.getElementById("submitScore");
+    const scoreSubmitStatus = document.getElementById("scoreSubmitStatus");
+    const leaderboardList = document.getElementById("leaderboardList");
+    const leaderboardStatus = document.getElementById("leaderboardStatus");
+    const refreshScores = document.getElementById("refreshScores");
+
+    let score = 0;
+    let timeLeft = 30;
+    let cups = [];
+    let cupSpawner = null;
+    let countdownTimer = null;
+    let timerId = null;
+    let animationId = null;
+    let lastTime = 0;
+    let gameRunning = false;
+    let catcherX = 0;
+    let moveDirection = 0;
+
+    let bestScore = Number(localStorage.getItem("vaxyCatchBest") || 0);
+    bestVal.textContent = bestScore;
+    playerName.value = localStorage.getItem("vaxyCatchName") || "";
+
+    async function readApiResponse(response, errorMessage) {
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error(errorMessage);
+      }
+      if (!response.ok) throw new Error(result.error || errorMessage);
+      return result;
+    }
+
+    async function loadLeaderboard() {
+      leaderboardStatus.textContent = "Cargando puntuaciones...";
+      try {
+        const response = await fetch("/api/scores");
+        const result = await readApiResponse(response, "No se pudo cargar la clasificación.");
+        if (!Array.isArray(result.scores)) throw new Error("La respuesta del servidor no es válida.");
+
+        leaderboardList.replaceChildren();
+        if (result.scores.length === 0) {
+          leaderboardStatus.textContent = "Todavía no hay puntuaciones. ¡Sé el primero!";
+          return;
+        }
+
+        result.scores.forEach((entry, index) => {
+          const item = document.createElement("li");
+          item.className = "leaderboard-entry";
+
+          const rank = document.createElement("span");
+          rank.className = "leaderboard-rank";
+          rank.textContent = String(index + 1).padStart(2, "0");
+
+          const name = document.createElement("span");
+          name.className = "leaderboard-name";
+          name.textContent = entry.name;
+
+          const points = document.createElement("strong");
+          points.className = "leaderboard-points";
+          points.textContent = entry.score + " pts";
+
+          item.append(rank, name, points);
+          leaderboardList.appendChild(item);
+        });
+        leaderboardStatus.textContent = "";
+      } catch (error) {
+        console.error("No se pudo cargar la clasificación:", error);
+        leaderboardStatus.textContent = "API no disponible. Inicia el sitio con npm start.";
+      }
+    }
+
+    refreshScores.addEventListener("click", loadLeaderboard);
+    loadLeaderboard();
+
+    function startGame() {
+      score = 0;
+      timeLeft = 30;
+      cups = [];
+      gameRunning = false;
+      moveDirection = 0;
+      catcherX = (gameBoard.clientWidth - catcher.offsetWidth) / 2;
+
+      scoreVal.textContent = "0";
+      timeVal.textContent = "30";
+      scoreForm.hidden = true;
+      scoreSubmitStatus.textContent = "";
+      submitScore.disabled = false;
+      startButton.disabled = false;
+      overlay.classList.add("hidden");
+      countdown.classList.add("visible");
+
+      gameBoard.querySelectorAll(".falling-cup").forEach((cup) => cup.remove());
+      clearInterval(countdownTimer);
+      clearInterval(timerId);
+      clearInterval(cupSpawner);
+      cancelAnimationFrame(animationId);
+
+      updateCatcherPosition();
+
+      let count = 3;
+      countdown.textContent = count;
+
+      countdownTimer = setInterval(() => {
+        count--;
+
+        if (count > 0) {
+          countdown.textContent = count;
+        } else {
+          clearInterval(countdownTimer);
+          countdown.textContent = "¡Atrapa!";
+
+          setTimeout(() => {
+            countdown.classList.remove("visible");
+            beginGame();
+          }, 650);
+        }
+      }, 1000);
+    }
+
+    function beginGame() {
+      gameRunning = true;
+      cupSpawner = setInterval(spawnCup, 650);
+
+      timerId = setInterval(() => {
+        timeLeft--;
+        timeVal.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+
+      lastTime = performance.now();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function spawnCup() {
+      if (!gameRunning) return;
+
+      const special = Math.random() < 0.22;
+      const cup = document.createElement("div");
+      cup.className = "falling-cup" + (special ? " special" : "");
+      cup.textContent = "☕";
+
+      const size = 58;
+      const maxX = gameBoard.clientWidth - size - 10;
+      const x = 10 + Math.random() * Math.max(1, maxX - 10);
+
+      cup.style.left = x + "px";
+      cup.style.top = "-70px";
+
+      gameBoard.appendChild(cup);
+      cups.push({ element: cup, x, y: -70, size, speed: 150 + Math.random() * 95, special });
+    }
+
+    function updateCatcherPosition() {
+      catcher.style.left = catcherX + catcher.offsetWidth / 2 + "px";
+    }
+
+    function getRect(element) {
+      return element.getBoundingRect ? element.getBoundingRect() : element.getBoundingClientRect();
+    }
+
+    function rectanglesOverlap(a, b) {
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }
+
+    function gameLoop(now) {
+      if (!gameRunning) return;
+
+      const dt = Math.min(0.032, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const catcherSpeed = 360;
+      catcherX += moveDirection * catcherSpeed * dt;
+      catcherX = Math.max(0, Math.min(gameBoard.clientWidth - catcher.offsetWidth, catcherX));
+      updateCatcherPosition();
+
+      const basket = catcher.querySelector(".catcher-basket");
+      const basketRect = basket.getBoundingClientRect();
+
+      for (let i = cups.length - 1; i >= 0; i--) {
+        const cup = cups[i];
+        cup.y += cup.speed * dt;
+        cup.element.style.top = cup.y + "px";
+
+        const cupRect = cup.element.getBoundingClientRect();
+
+        if (rectanglesOverlap(cupRect, basketRect)) {
+          const points = cup.special ? 3 : 1;
+          score += points;
+          scoreVal.textContent = score;
+
+          const boardRect = gameBoard.getBoundingClientRect();
+          showFloatingScore(cupRect.left - boardRect.left, cupRect.top - boardRect.top, "+" + points);
+
+          cup.element.remove();
+          cups.splice(i, 1);
+        } else if (cup.y > gameBoard.clientHeight) {
+          cup.element.remove();
+          cups.splice(i, 1);
+        }
+      }
+
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function showFloatingScore(x, y, text) {
+      const floating = document.createElement("span");
+      floating.className = "floating-score";
+      floating.textContent = text;
+      floating.style.left = x + "px";
+      floating.style.top = y + "px";
+      gameBoard.appendChild(floating);
+      floating.addEventListener("animationend", () => floating.remove());
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") moveDirection = -1;
+      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") moveDirection = 1;
+    });
+
+    window.addEventListener("keyup", (event) => {
+      if (
+        event.key === "ArrowLeft" || event.key === "ArrowRight" ||
+        event.key.toLowerCase() === "a" || event.key.toLowerCase() === "d"
+      ) moveDirection = 0;
+    });
+
+    const moveLeft = document.getElementById("moveLeft");
+    const moveRight = document.getElementById("moveRight");
+
+    function startTouchDirection(direction) {
+      moveDirection = direction;
+    }
+
+    function stopTouchDirection() {
+      moveDirection = 0;
+    }
+
+    moveLeft.addEventListener("pointerdown", () => startTouchDirection(-1));
+    moveLeft.addEventListener("pointerup", stopTouchDirection);
+    moveLeft.addEventListener("pointerleave", stopTouchDirection);
+
+    moveRight.addEventListener("pointerdown", () => startTouchDirection(1));
+    moveRight.addEventListener("pointerup", stopTouchDirection);
+    moveRight.addEventListener("pointerleave", stopTouchDirection);
+
+    function endGame() {
+      gameRunning = false;
+      clearInterval(timerId);
+      clearInterval(cupSpawner);
+      cancelAnimationFrame(animationId);
+
+      cups.forEach((cup) => cup.element.remove());
+      cups = [];
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("vaxyCatchBest", bestScore);
+        bestVal.textContent = bestScore;
+      }
+
+      overlayTitle.textContent = "Fin del juego";
+      overlayText.textContent = `Atraste ${score} puntos. Tu récord es ${bestScore}. ¿Intentas superar tu marca?`;
+      startButton.textContent = "Jugar otra vez";
+      if (score > 0) {
+        scoreForm.hidden = false;
+        startButton.disabled = true;
+        scoreSubmitStatus.textContent = "Guarda tu puntuación para poder volver a jugar.";
+      }
+      overlay.classList.remove("hidden");
+    }
+
+    scoreForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = playerName.value.trim();
+      if (!name) return;
+
+      submitScore.disabled = true;
+      scoreSubmitStatus.textContent = "Guardando puntuación...";
+      try {
+        const response = await fetch("/api/scores", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, score })
+        });
+        await readApiResponse(response, "No se pudo guardar. Inicia el sitio con npm start.");
+
+        localStorage.setItem("vaxyCatchName", name);
+        scoreSubmitStatus.textContent = "¡Puntuación guardada!";
+        startButton.disabled = false;
+        await loadLeaderboard();
+      } catch (error) {
+        console.error("No se pudo guardar la puntuación:", error);
+        scoreSubmitStatus.textContent = error.message || "No se pudo guardar. Inicia el sitio con npm start.";
+        submitScore.disabled = false;
+      }
+    });
+
+    startButton.addEventListener("click", startGame);
+  </script>
+</body>
+</html>

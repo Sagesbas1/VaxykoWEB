@@ -1,0 +1,12 @@
+{
+  "name": "vaxyko-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sitio de Vaxyko con API para la clasificación global de Atrapa las Tazas",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
