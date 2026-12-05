@@ -76,6 +76,41 @@ body::after {
   margin: auto;
 }
 
+.vaxy-edge-image,
+.relic-edge-image {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: clamp(220px, 30vw, 460px);
+  max-height: 46vh;
+  opacity: 0;
+  object-fit: contain;
+  object-position: right bottom;
+  pointer-events: none;
+  transform: translateY(100%);
+}
+
+.vaxy-edge-image {
+  animation: vaxy-peek 30s linear infinite;
+}
+
+.relic-edge-image {
+  animation: relic-peek 40s linear 25s infinite;
+}
+
+@keyframes vaxy-peek {
+  0%, 100% { opacity: 0; transform: translateY(100%); }
+  3.333%, 36.667% { opacity: 1; transform: translateY(0); }
+  40% { opacity: 0; transform: translateY(100%); }
+}
+
+@keyframes relic-peek {
+  0%, 100% { opacity: 0; transform: translateY(100%); }
+  2.5%, 22.5% { opacity: 1; transform: translateY(0); }
+  25% { opacity: 0; transform: translateY(100%); }
+}
+
 @keyframes sakura-fall {
   to {
     background-position: 18vw 112vh, 14vw 105vh, 66vw 108vh, 54vw 118vh, 98vw 110vh, 0 0;
@@ -86,6 +121,18 @@ body::after {
   body::before {
     animation: none;
     background-position: 12vw 20vh, 32vw 38vh, 55vw 16vh, 73vw 42vh, 92vw 24vh, 0 0;
+  }
+
+  .vaxy-edge-image {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .relic-edge-image {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -251,6 +298,26 @@ h1 em {
   transform: rotate(-8deg);
 }
 
+.portal-character {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: min(390px, 100%);
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 50%;
+  border: 1px solid rgba(255,193,220,.44);
+  box-shadow:
+    0 0 0 28px rgba(180,91,133,.08),
+    0 0 0 29px rgba(255,193,220,.12),
+    0 0 80px rgba(255,193,220,.22);
+  object-fit: cover;
+  object-position: calc(50% - 15px) center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 .flame {
   position: absolute;
   bottom: 22px;
@@ -356,9 +423,13 @@ h1 em {
   display: grid;
   place-items: center;
   border-right: 1px solid rgba(255,193,220,.14);
-  color: var(--rose);
-  text-shadow: 0 0 28px rgba(255,193,220,.48);
-  background: radial-gradient(circle, rgba(255,193,220,.13), transparent 65%);
+  overflow: hidden;
+}
+
+.relic-symbol img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .relic-info { padding: 24px; }
@@ -453,6 +524,8 @@ h1 em {
   h1 { font-size: 52px; }
   .portal { height: 330px; transform: scale(.68); margin: -60px 0; }
   .actions { align-items: flex-start; flex-direction: column; }
+  .vaxy-edge-image,
+  .relic-edge-image { width: clamp(150px, 42vw, 230px); max-height: 32vh; }
 
   .story-page,
   .relics-page { padding: 44px 0 60px; }
