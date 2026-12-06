@@ -9,6 +9,17 @@ const dataDirectory = path.join(__dirname, "data");
 const scoresFile = path.join(dataDirectory, "scores.json");
 const maxSavedScores = 100;
 const maxAcceptedScore = 150;
+const pageRoutes = {
+  "/sobre-vaxyko": "/html/SobreVaxyko.html",
+  "/reliquias": "/html/Reliquias.html",
+  "/atrapa-tazas": "/html/AtrapaTazas.html"
+};
+const canonicalRoutes = {
+  "/html/index.html": "/",
+  "/html/sobrevaxyko.html": "/sobre-vaxyko",
+  "/html/reliquias.html": "/reliquias",
+  "/html/atrapatazas.html": "/atrapa-tazas"
+};
 
 fs.mkdirSync(dataDirectory, { recursive: true });
 if (!fs.existsSync(scoresFile)) fs.writeFileSync(scoresFile, "[]\n", { flag: "wx" });
@@ -126,6 +137,7 @@ function serveStatic(request, response, pathname) {
     sendJson(response, 400, { error: "La ruta no es válida." });
     return;
   }
+  decodedPath = pageRoutes[decodedPath.toLowerCase()] || decodedPath;
   if (decodedPath === "/") decodedPath = "/html/index.html";
 
   const filePath = path.resolve(webRoot, "." + decodedPath);
@@ -182,10 +194,11 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  if (requestUrl.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
-    response.writeHead(302, {
-      Location: "/html/index.html",
-      "Cache-Control": "no-store"
+  const canonicalPath = canonicalRoutes[requestUrl.pathname.toLowerCase()];
+  if (canonicalPath && (request.method === "GET" || request.method === "HEAD")) {
+    response.writeHead(301, {
+      Location: canonicalPath + requestUrl.search,
+      "Cache-Control": "public, max-age=3600"
     });
     response.end();
     return;
